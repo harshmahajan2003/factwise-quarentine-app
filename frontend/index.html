@@ -44,7 +44,18 @@
 </div>
 
 <script>
-const API = "http://localhost:4000";
+const API = "http://localhost:4000"; // Replace later with Render URL
+
+/* Utility: Validate name */
+function isValidName(name) {
+  return name.trim().length >= 2 && /^[A-Za-z ]+$/.test(name);
+}
+
+/* Utility: Validate temperature */
+function isValidTemperature(value) {
+  const num = Number(value);
+  return !isNaN(num) && num >= 80 && num <= 110; 
+}
 
 /* Load patients */
 async function loadPatients() {
@@ -62,20 +73,23 @@ async function loadPatients() {
   data.forEach(p => {
     const li = document.createElement("li");
     li.classList.add("patient-item");
-    li.innerHTML = `<span class='patient-name'>${p.name}</span>`;
+    li.innerHTML = `<span class="patient-name">${p.name}</span>`;
 
+    // Nurse
     if (role === "nurse") {
-      li.innerHTML += `<button class="btn success" onclick="recordTemp(${p.id})">🌡️ Temp</button>`;
+      li.innerHTML += `<button class="btn success" onclick="recordTemp(${p.id}, '${p.name}')">🌡️ Temp</button>`;
     }
 
+    // Doctor
     if (role === "doctor") {
       li.innerHTML += `
-        <button class="btn primary" onclick="visitPatient(${p.id})">🩺 Visit</button>
+        <button class="btn primary" onclick="visitPatient(${p.id}, '${p.name}')">🩺 Visit</button>
         <button class="btn info" onclick="checkEligibility(${p.id})">✔ Eligibility</button>`;
     }
 
+    // Admin
     if (role === "admin") {
-      li.innerHTML += `<button class="btn danger" onclick="dischargePatient(${p.id})">🚪 Discharge</button>`;
+      li.innerHTML += `<button class="btn danger" onclick="dischargePatient(${p.id}, '${p.name}')">🚪 Discharge</button>`;
     }
 
     list.appendChild(li);
@@ -85,7 +99,11 @@ async function loadPatients() {
 /* Admin — Add Patient */
 async function addPatient() {
   const name = document.getElementById("patientName").value.trim();
-  if (!name) return alert("Enter a name!");
+
+  if (!isValidName(name)) {
+    alert("❌ Please enter a valid patient name (only letters, min 2 chars).");
+    return;
+  }
 
   const res = await fetch(`${API}/patients`, {
     method: "POST",
@@ -93,15 +111,28 @@ async function addPatient() {
     body: JSON.stringify({ name })
   });
 
-  alert("Patient added!");
+  const msg = await res.json();
+
+  if (msg.message) alert(msg.message);
+  else alert("✅ Patient added successfully!");
+
   document.getElementById("patientName").value = "";
   loadPatients();
 }
 
 /* Nurse — Record Temperature */
-async function recordTemp(id) {
-  const value = prompt("Enter today's temperature:");
-  if (!value) return;
+async function recordTemp(id, name) {
+  let value = prompt(`Enter today's temperature for ${name}:`);
+
+  if (!value) {
+    alert("❌ Temperature is required.");
+    return;
+  }
+
+  if (!isValidTemperature(value)) {
+    alert("❌ Enter a valid temperature between 80°F and 110°F.");
+    return;
+  }
 
   const res = await fetch(`${API}/patients/${id}/temp`, {
     method: "POST",
@@ -115,8 +146,15 @@ async function recordTemp(id) {
 }
 
 /* Doctor — Visit */
-async function visitPatient(id) {
-  const res = await fetch(`${API}/patients/${id}/visit`, { method: "POST" });
+async function visitPatient(id, name) {
+  const confirmVisit = confirm(`Do you want to mark doctor visit for ${name}?`);
+
+  if (!confirmVisit) return;
+
+  const res = await fetch(`${API}/patients/${id}/visit`, {
+    method: "POST"
+  });
+
   const msg = await res.json();
   alert(msg.message);
   loadPatients();
@@ -128,14 +166,18 @@ async function checkEligibility(id) {
   const data = await res.json();
 
   if (data.eligible) {
-    alert("✅ Eligible for discharge (3 days no fever)");
+    alert("✅ Patient is eligible for discharge (3 days no fever)");
   } else {
     alert("❌ Not eligible yet");
   }
 }
 
 /* Admin — Discharge */
-async function dischargePatient(id) {
+async function dischargePatient(id, name) {
+  const confirmDischarge = confirm(`Are you sure want to discharge ${name}?`);
+
+  if (!confirmDischarge) return;
+
   const res = await fetch(`${API}/patients/${id}/discharge`, {
     method: "POST"
   });
@@ -145,13 +187,13 @@ async function dischargePatient(id) {
   loadPatients();
 }
 
-/* View Stats */
+/* Global Stats */
 async function viewStats() {
   const res = await fetch(`${API}/stats`);
   const data = await res.json();
 
   alert(
-    `📊 Stats:\n\n` +
+    `📊 Center Stats:\n\n` +
     `Total Patients: ${data.totalPatients}\n` +
     `Discharged: ${data.discharged}\n` +
     `Mortality Rate: ${data.mortalityRate}`
@@ -165,7 +207,7 @@ async function viewRawPatients() {
   alert(JSON.stringify(data, null, 2));
 }
 
-/* Role Change Trigger */
+/* Role Change Listener */
 document.getElementById("role").addEventListener("change", loadPatients);
 loadPatients();
 </script>
