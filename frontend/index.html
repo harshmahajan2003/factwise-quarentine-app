@@ -8,9 +8,8 @@
 
 <div class="container">
 
-  <h1>🧑‍⚕️ Quarantine & Treatment Center</h1>
+  <h1>Quarantine & Treatment Center</h1>
 
-  <!-- TOP BAR -->
   <div class="top-bar">
     <div class="role-box">
       <label for="role">Select Role:</label>
@@ -22,20 +21,18 @@
     </div>
 
     <div class="utility-buttons">
-      <button class="btn info" onclick="viewStats()">📊 Stats</button>
-      <button class="btn primary" onclick="loadPatients()">🔄 Refresh</button>
-      <button class="btn dark" onclick="viewRawPatients()">📁 Raw Data</button>
+      <button class="btn info" onclick="viewStats()">Stats</button>
+      <button class="btn primary" onclick="loadPatients()">Refresh</button>
+      <button class="btn dark" onclick="viewRawPatients()">Raw Data</button>
     </div>
   </div>
 
-  <!-- ADMIN PANEL -->
   <div id="adminBox" class="card admin-card">
     <h2>Add New Patient</h2>
     <input id="patientName" placeholder="Enter patient name" />
-    <button class="btn success" onclick="addPatient()">+ Add Patient</button>
+    <button class="btn success" onclick="addPatient()">Add Patient</button>
   </div>
 
-  <!-- PATIENT LIST -->
   <div class="card">
     <h2>Active Patients</h2>
     <ul id="patientList" class="patient-list"></ul>
@@ -44,7 +41,7 @@
 </div>
 
 <script>
-const API = "https://factwise-quarentine-app.onrender.com/"; 
+const API = "https://factwise-quarentine-app.onrender.com";
 
 /* Utility: Validate name */
 function isValidName(name) {
@@ -75,21 +72,18 @@ async function loadPatients() {
     li.classList.add("patient-item");
     li.innerHTML = `<span class="patient-name">${p.name}</span>`;
 
-    // Nurse
     if (role === "nurse") {
-      li.innerHTML += `<button class="btn success" onclick="recordTemp(${p.id}, '${p.name}')">🌡️ Temp</button>`;
+      li.innerHTML += `<button class="btn success" onclick="recordTemp(${p.id}, '${p.name}')">Temp</button>`;
     }
 
-    // Doctor
     if (role === "doctor") {
       li.innerHTML += `
-        <button class="btn primary" onclick="visitPatient(${p.id}, '${p.name}')">🩺 Visit</button>
-        <button class="btn info" onclick="checkEligibility(${p.id})">✔ Eligibility</button>`;
+        <button class="btn primary" onclick="visitPatient(${p.id}, '${p.name}')">Visit</button>
+        <button class="btn info" onclick="checkEligibility(${p.id})">Eligibility</button>`;
     }
 
-    // Admin
     if (role === "admin") {
-      li.innerHTML += `<button class="btn danger" onclick="dischargePatient(${p.id}, '${p.name}')">🚪 Discharge</button>`;
+      li.innerHTML += `<button class="btn danger" onclick="dischargePatient(${p.id}, '${p.name}')">Discharge</button>`;
     }
 
     list.appendChild(li);
@@ -101,7 +95,7 @@ async function addPatient() {
   const name = document.getElementById("patientName").value.trim();
 
   if (!isValidName(name)) {
-    alert("❌ Please enter a valid patient name (only letters, min 2 chars).");
+    alert("Please enter a valid patient name.");
     return;
   }
 
@@ -113,8 +107,7 @@ async function addPatient() {
 
   const msg = await res.json();
 
-  if (msg.message) alert(msg.message);
-  else alert("✅ Patient added successfully!");
+  alert(msg.message || "Patient added successfully!");
 
   document.getElementById("patientName").value = "";
   loadPatients();
@@ -125,12 +118,12 @@ async function recordTemp(id, name) {
   let value = prompt(`Enter today's temperature for ${name}:`);
 
   if (!value) {
-    alert("❌ Temperature is required.");
+    alert("Temperature is required.");
     return;
   }
 
   if (!isValidTemperature(value)) {
-    alert("❌ Enter a valid temperature between 80°F and 110°F.");
+    alert("Enter a valid temperature between 80°F and 110°F.");
     return;
   }
 
@@ -147,13 +140,9 @@ async function recordTemp(id, name) {
 
 /* Doctor — Visit */
 async function visitPatient(id, name) {
-  const confirmVisit = confirm(`Do you want to mark doctor visit for ${name}?`);
+  if (!confirm(`Mark doctor visit for ${name}?`)) return;
 
-  if (!confirmVisit) return;
-
-  const res = await fetch(`${API}/patients/${id}/visit`, {
-    method: "POST"
-  });
+  const res = await fetch(`${API}/patients/${id}/visit`, { method: "POST" });
 
   const msg = await res.json();
   alert(msg.message);
@@ -165,22 +154,14 @@ async function checkEligibility(id) {
   const res = await fetch(`${API}/patients/${id}/eligible`);
   const data = await res.json();
 
-  if (data.eligible) {
-    alert("✅ Patient is eligible for discharge (3 days no fever)");
-  } else {
-    alert("❌ Not eligible yet");
-  }
+  alert(data.eligible ? "Patient eligible for discharge." : "Not eligible yet.");
 }
 
 /* Admin — Discharge */
 async function dischargePatient(id, name) {
-  const confirmDischarge = confirm(`Are you sure want to discharge ${name}?`);
+  if (!confirm(`Discharge ${name}?`)) return;
 
-  if (!confirmDischarge) return;
-
-  const res = await fetch(`${API}/patients/${id}/discharge`, {
-    method: "POST"
-  });
+  const res = await fetch(`${API}/patients/${id}/discharge`, { method: "POST" });
 
   const msg = await res.json();
   alert(msg.message);
@@ -193,7 +174,7 @@ async function viewStats() {
   const data = await res.json();
 
   alert(
-    `📊 Center Stats:\n\n` +
+    `Center Stats:\n\n` +
     `Total Patients: ${data.totalPatients}\n` +
     `Discharged: ${data.discharged}\n` +
     `Mortality Rate: ${data.mortalityRate}`
