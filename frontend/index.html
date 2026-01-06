@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Quarantine Center App</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div class="container">
+
+  <h1>🧑‍⚕️ Quarantine & Treatment Center</h1>
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <div class="role-box">
+      <label for="role">Select Role:</label>
+      <select id="role">
+        <option value="admin">Admin</option>
+        <option value="nurse">Nurse</option>
+        <option value="doctor">Doctor</option>
+      </select>
+    </div>
+
+    <div class="utility-buttons">
+      <button class="btn info" onclick="viewStats()">📊 Stats</button>
+      <button class="btn primary" onclick="loadPatients()">🔄 Refresh</button>
+      <button class="btn dark" onclick="viewRawPatients()">📁 Raw Data</button>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL -->
+  <div id="adminBox" class="card admin-card">
+    <h2>Add New Patient</h2>
+    <input id="patientName" placeholder="Enter patient name" />
+    <button class="btn success" onclick="addPatient()">+ Add Patient</button>
+  </div>
+
+  <!-- PATIENT LIST -->
+  <div class="card">
+    <h2>Active Patients</h2>
+    <ul id="patientList" class="patient-list"></ul>
+  </div>
+
+</div>
+
+<script>
+const API = "http://localhost:4000";
+
+/* Load patients */
+async function loadPatients() {
+  const role = document.getElementById("role").value;
+  const adminBox = document.getElementById("adminBox");
+
+  adminBox.style.display = role === "admin" ? "block" : "none";
+
+  const res = await fetch(`${API}/patients`);
+  const data = await res.json();
+
+  const list = document.getElementById("patientList");
+  list.innerHTML = "";
+
+  data.forEach(p => {
+    const li = document.createElement("li");
+    li.classList.add("patient-item");
+    li.innerHTML = `<span class='patient-name'>${p.name}</span>`;
+
+    if (role === "nurse") {
+      li.innerHTML += `<button class="btn success" onclick="recordTemp(${p.id})">🌡️ Temp</button>`;
+    }
+
+    if (role === "doctor") {
+      li.innerHTML += `
+        <button class="btn primary" onclick="visitPatient(${p.id})">🩺 Visit</button>
+        <button class="btn info" onclick="checkEligibility(${p.id})">✔ Eligibility</button>`;
+    }
+
+    if (role === "admin") {
+      li.innerHTML += `<button class="btn danger" onclick="dischargePatient(${p.id})">🚪 Discharge</button>`;
+    }
+
+    list.appendChild(li);
+  });
+}
+
+/* Admin — Add Patient */
+async function addPatient() {
+  const name = document.getElementById("patientName").value.trim();
+  if (!name) return alert("Enter a name!");
+
+  const res = await fetch(`${API}/patients`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name })
+  });
+
+  alert("Patient added!");
+  document.getElementById("patientName").value = "";
+  loadPatients();
+}
+
+/* Nurse — Record Temperature */
+async function recordTemp(id) {
+  const value = prompt("Enter today's temperature:");
+  if (!value) return;
+
+  const res = await fetch(`${API}/patients/${id}/temp`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ value })
+  });
+
+  const msg = await res.json();
+  alert(msg.message);
+  loadPatients();
+}
+
+/* Doctor — Visit */
+async function visitPatient(id) {
+  const res = await fetch(`${API}/patients/${id}/visit`, { method: "POST" });
+  const msg = await res.json();
+  alert(msg.message);
+  loadPatients();
+}
+
+/* Doctor — Check Eligibility */
+async function checkEligibility(id) {
+  const res = await fetch(`${API}/patients/${id}/eligible`);
+  const data = await res.json();
+
+  if (data.eligible) {
+    alert("✅ Eligible for discharge (3 days no fever)");
+  } else {
+    alert("❌ Not eligible yet");
+  }
+}
+
+/* Admin — Discharge */
+async function dischargePatient(id) {
+  const res = await fetch(`${API}/patients/${id}/discharge`, {
+    method: "POST"
+  });
+
+  const msg = await res.json();
+  alert(msg.message);
+  loadPatients();
+}
+
+/* View Stats */
+async function viewStats() {
+  const res = await fetch(`${API}/stats`);
+  const data = await res.json();
+
+  alert(
+    `📊 Stats:\n\n` +
+    `Total Patients: ${data.totalPatients}\n` +
+    `Discharged: ${data.discharged}\n` +
+    `Mortality Rate: ${data.mortalityRate}`
+  );
+}
+
+/* Raw Data */
+async function viewRawPatients() {
+  const res = await fetch(`${API}/patients`);
+  const data = await res.json();
+  alert(JSON.stringify(data, null, 2));
+}
+
+/* Role Change Trigger */
+document.getElementById("role").addEventListener("change", loadPatients);
+loadPatients();
+</script>
+
+</body>
+</html>
