@@ -2,13 +2,12 @@ const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
 
-dotenv.config(); // Load .env variables
+dotenv.config();
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Load env values
 const PORT = process.env.PORT || 4000;
 const MAX_BEDS = process.env.MAX_BEDS ? Number(process.env.MAX_BEDS) : 74;
 
@@ -45,7 +44,7 @@ app.get("/patients", (req, res) => {
   res.json(patients.filter(p => !p.discharged));
 });
 
-/* Record temperature (once per day) */
+/* Record temperature */
 app.post("/patients/:id/temp", (req, res) => {
   const patient = patients.find(p => p.id == req.params.id);
   if (!patient) return res.status(404).json({ message: "Patient not found" });
@@ -60,7 +59,7 @@ app.post("/patients/:id/temp", (req, res) => {
   res.json({ message: "Temperature added" });
 });
 
-/* Doctor visit (once per day) */
+/* Doctor visit */
 app.post("/patients/:id/visit", (req, res) => {
   const patient = patients.find(p => p.id == req.params.id);
   if (!patient) return res.status(404).json({ message: "Patient not found" });
@@ -75,7 +74,7 @@ app.post("/patients/:id/visit", (req, res) => {
   res.json({ message: "Doctor visit recorded" });
 });
 
-/* Check discharge eligibility */
+/* Eligibility check */
 app.get("/patients/:id/eligible", (req, res) => {
   const patient = patients.find(p => p.id == req.params.id);
   if (!patient) return res.status(404).json({ message: "Patient not found" });
@@ -86,7 +85,7 @@ app.get("/patients/:id/eligible", (req, res) => {
   res.json({ eligible });
 });
 
-/* Discharge patient */
+/* Discharge */
 app.post("/patients/:id/discharge", (req, res) => {
   const patient = patients.find(p => p.id == req.params.id);
   if (!patient) return res.status(404).json({ message: "Patient not found" });
@@ -99,7 +98,8 @@ app.post("/patients/:id/discharge", (req, res) => {
 app.get("/stats", (req, res) => {
   const total = patients.length;
   const discharged = patients.filter(p => p.discharged).length;
-  const mortalityRate = total === 0 ? 0 : ((total - discharged) / total) * 100;
+  const mortalityRate =
+    total === 0 ? 0 : ((total - discharged) / total) * 100;
 
   res.json({
     totalPatients: total,
